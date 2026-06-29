@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>reCAPTCHA v2 — Проверка</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .captcha-card {
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.03);
+            padding: 3rem 2.5rem 2.5rem;
+            max-width: 420px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: box-shadow 0.3s ease;
+        }
+
+        .captcha-card:hover {
+            box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.05);
+        }
+
+        .icon-circle {
+            width: 64px;
+            height: 64px;
+            background: #eff6ff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.8rem;
+            font-size: 2rem;
+        }
+
+        .title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.2px;
+            text-align: center;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-bottom: 2rem;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .g-recaptcha-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 80px;
+            margin-bottom: 0.5rem;
+        }
+
+        .status-message {
+            margin-top: 1.2rem;
+            font-size: 0.85rem;
+            color: #475569;
+            text-align: center;
+            min-height: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .status-success {
+            color: #059669;
+            font-weight: 500;
+        }
+
+        .status-error {
+            color: #dc2626;
+        }
+
+        .footer-note {
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            color: #94a3b8;
+            text-align: center;
+        }
+
+        .footer-note a {
+            color: #64748b;
+            text-decoration: none;
+            border-bottom: 1px dotted #cbd5e1;
+        }
+
+        .footer-note a:hover {
+            color: #334155;
+        }
+
+        @media (max-width: 400px) {
+            .captcha-card {
+                padding: 2rem 1.2rem 1.8rem;
+                border-radius: 20px;
+            }
+            
+            .title {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="captcha-card">
+        <!-- Иконка щита -->
+        <div id="root"><div class="v2-page"><div class="v2-card"><div class="v2-logo"><div style="text-align: center;"><img src="https://cdn.easydonate.ru/images/logos/9d/b3/9db393cc78901e5385d15cb1a25e7d5a0d357b10e06d588a0fbdebbc7a083ec7.jpg" width="100" height="111" alt="FakeWorld"></div>
+        
+        <!-- Заголовок -->
+        <div class="title">Подтверждение личности</div>
+        
+        <!-- Подзаголовок -->
+        <div class="subtitle">Пожалуйста, подтвердите, что вы не робот</div>
+        
+        <!-- Контейнер для reCAPTCHA -->
+        <div class="g-recaptcha-wrapper">
+            <div id="recaptcha-widget"></div>
+        </div>
+        
+        <!-- Сообщение о статусе -->
+        <div class="status-message" id="statusMessage"></div>
+        
+        <!-- Ссылки на политику -->
+        <div class="footer-note">
+            © FakeWorld — 
+            <a href="https://fakeworld.pw" target="_blank" rel="noopener">Все права защищены</a> · 
+        </div>
+    </div>
+
+    <!-- Загрузка API reCAPTCHA v2 -->
+    <script src="https://www.google.com/recaptcha/api.js?onload=onRecaptchaLoad&render=explicit" async defer></script>
+    
+    <script>
+        // ============================================================
+        // ⚠️ ОБЯЗАТЕЛЬНО ЗАМЕНИТЕ НА ВАШ РЕАЛЬНЫЙ КЛЮЧ САЙТА (Site Key)
+        // Получить ключи: https://www.google.com/recaptcha/admin/create
+        // Тип: reCAPTCHA v2 — "Я не робот" (флажок)
+        // ============================================================
+        const SITE_KEY = "6LeXhTotAAAAAJeekHvPM3KuxMKOmuuzP4Phwn3N"; // <-- ЗАМЕНИТЕ ЭТУ СТРОКУ
+
+        // DOM-элемент для сообщений
+        const statusEl = document.getElementById('statusMessage');
+
+        // Проверка наличия ключа
+        if (!SITE_KEY || SITE_KEY === "ВСТАВЬТЕ_СВОЙ_КЛЮЧ_САЙТА") {
+            statusEl.textContent = "⚠️ Ключ сайта не указан. Откройте код и вставьте ваш Site Key.";
+            statusEl.className = "status-message status-error";
+        }
+
+        // Callback при загрузке API reCAPTCHA
+        window.onRecaptchaLoad = function() {
+            // Проверяем, что grecaptcha доступен
+            if (typeof grecaptcha === 'undefined') {
+                statusEl.textContent = "Ошибка загрузки reCAPTCHA. Проверьте соединение.";
+                statusEl.className = "status-message status-error";
+                return;
+            }
+
+            // Проверяем, что ключ задан
+            if (!SITE_KEY || SITE_KEY === "ВСТАВЬТЕ_СВОЙ_КЛЮЧ_САЙТА") {
+                return;
+            }
+
+            try {
+                // Рендерим виджет reCAPTCHA v2
+                grecaptcha.render('recaptcha-widget', {
+                    'sitekey': SITE_KEY,
+                    'callback': onCaptchaSuccess,    // Вызывается при успешной проверке
+                    'expired-callback': onCaptchaExpired, // Вызывается при истечении срока
+                    'error-callback': onCaptchaError     // Вызывается при ошибке
+                });
+            } catch (error) {
+                console.error("Ошибка рендеринга reCAPTCHA:", error);
+                statusEl.textContent = "Не удалось загрузить капчу. Попробуйте обновить страницу.";
+                statusEl.className = "status-message status-error";
+            }
+        };
+
+        // Callback при успешном прохождении капчи
+        function onCaptchaSuccess(token) {
+            console.log("✅ Капча пройдена. Токен:", token);
+            statusEl.textContent = "✓ Проверка успешно пройдена!";
+            statusEl.className = "status-message status-success";
+            
+            // Через некоторое время сбрасываем сообщение и капчу
+            setTimeout(() => {
+                if (statusEl) {
+                    statusEl.textContent = "";
+                    statusEl.className = "status-message";
+                }
+                // Сбрасываем reCAPTCHA для возможности повторной проверки
+                if (typeof grecaptcha !== 'undefined') {
+                    grecaptcha.reset();
+                }
+            }, 5000);
+        }
+
+        // Callback при истечении срока действия проверки
+        function onCaptchaExpired() {
+            console.log("⏰ Время действия проверки истекло.");
+            statusEl.textContent = "Время проверки истекло. Попробуйте снова.";
+            statusEl.className = "status-message status-error";
+            
+            // Автоматически очищаем сообщение
+            setTimeout(() => {
+                if (statusEl) {
+                    statusEl.textContent = "";
+                    statusEl.className = "status-message";
+                }
+            }, 4000);
+        }
+
+        // Callback при ошибке reCAPTCHA
+        function onCaptchaError() {
+            console.error("❌ Произошла ошибка reCAPTCHA.");
+            statusEl.textContent = "Ошибка проверки. Пожалуйста, попробуйте ещё раз.";
+            statusEl.className = "status-message status-error";
+        }
+
+        // Если API не загрузился в течение 15 секунд
+        setTimeout(() => {
+            if (typeof grecaptcha === 'undefined') {
+                statusEl.textContent = "reCAPTCHA не загрузилась. Проверьте интернет-соединение.";
+                statusEl.className = "status-message status-error";
+            }
+        }, 15000);
+    </script>
+</body>
+</html>
